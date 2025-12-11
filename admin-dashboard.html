@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin Dashboard | Apex Unisex Beauty Salon</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+
+  <div data-include="components/header.html"></div>
+
+  <div class="container" style="max-width:1100px;margin:28px auto;">
+    <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px;">
+      <h2>Bookings & Payments</h2>
+      <div style="background:var(--black);color:#fff;padding:10px 14px;border-radius:8px;">
+        Total Revenue: ₦<span id="totalRevenue">0</span>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Client</th>
+          <th>Phone</th>
+          <th>Service</th>
+          <th>Schedule</th>
+          <th>Amount (₦)</th>
+          <th>Payment Status</th>
+          <th>Method</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="bookingTable">
+        <tr><td colspan="8" style="text-align:center;padding:18px;">Loading bookings...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div data-include="components/footer.html"></div>
+
+  <script src="assets/js/include.js"></script>
+  <script>
+    function formatDate(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      return d.toLocaleString();
+    }
+
+    function loadBookings() {
+      const list = JSON.parse(localStorage.getItem('apex_bookings') || '[]');
+      const tbody = document.getElementById('bookingTable');
+      tbody.innerHTML = '';
+
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:18px;">No bookings found.</td></tr>';
+        document.getElementById('totalRevenue').textContent = '0';
+        return;
+      }
+
+      let total = 0;
+
+      list.forEach((b, idx) => {
+        if (b.paymentStatus === 'Paid' && Number(b.amount)) total += Number(b.amount);
+
+        const tr = document.createElement('tr');
+
+        tr.innerHTML = `
+          <td>${escapeHtml(b.name || '')}</td>
+          <td>${escapeHtml(b.phone || '')}</td>
+          <td>${escapeHtml(b.service || '')}</td>
+          <td>${escapeHtml(b.date || '')} ${escapeHtml(b.time || '')}</td>
+          <td>${b.amount ? Number(b.amount).toLocaleString() : ''}</td>
+          <td style="font-weight:600;color:${b.paymentStatus === 'Paid' ? 'green' : (b.paymentStatus === 'Pending' ? '#e67e22' : 'red')}">${b.paymentStatus || 'Unpaid'}</td>
+          <td>${escapeHtml(b.paymentMethod || '')}</td>
+          <td>
+            ${b.paymentStatus !== 'Paid' ? `<button onclick="markPaid('${b.id}')">Mark as Paid</button>` : ''}
+            <button onclick="deleteBooking('${b.id}')" style="margin-left:8px;background:#c0392b;">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('totalRevenue').textContent = total.toLocaleString();
+    }
+
+    function markPaid(id) {
+      const list = JSON.parse(localStorage.getItem('apex_bookings') || '[]');
+      const idx = list.findIndex(b => b.id === Number(id));
+      if (idx === -1) return alert('Booking not found.');
+
+      list[idx].paymentStatus = 'Paid';
+      list[idx].paymentTimestamp = new Date().toISOString();
+      localStorage.setItem('apex_bookings', JSON.stringify(list));
+      loadBookings();
+    }
+
+    function deleteBooking(id) {
+      if (!confirm('Delete this booking? This cannot be undone.')) return;
+      let list = JSON.parse(localStorage.getItem('apex_bookings') || '[]');
+      list = list.filter(b => b.id !== Number(id));
+      localStorage.setItem('apex_bookings', JSON.stringify(list));
+      loadBookings();
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // initial load + polling
+    loadBookings();
+    setInterval(loadBookings, 5000);
+  </script>
+</body>
+</html>

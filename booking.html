@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Book Appointment | Apex Unisex Beauty Salon</title>
+  <link rel="stylesheet" href="assest/css/style.css" />
+</head>
+<body>
+
+  <div data-include="components/header.html"></div>
+
+  <div class="container" style="max-width:680px;margin:36px auto;">
+    <h2 style="text-align:center;margin-bottom:18px;">Book Your Appointment</h2>
+
+    <form id="booking-form">
+      <label>Full name
+        <input type="text" id="name" required class="form-field" placeholder="Your full name">
+      </label>
+
+      <label>Phone number
+        <input type="tel" id="phone" required class="form-field" placeholder="e.g. +234...">
+      </label>
+
+      <label>Service
+        <select id="service" required class="form-field">
+          <option value="">Select Service</option>
+          <option value="Haircut & Styling" data-fee-naira="5000" data-fee-usdt="4.5">Haircut & Styling</option>
+          <option value="Manicure & Pedicure" data-fee-naira="3500" data-fee-usdt="3.1">Manicure & Pedicure</option>
+          <option value="Facial Treatments" data-fee-naira="7000" data-fee-usdt="6.3">Facial Treatments</option>
+          <option value="Makeup Services" data-fee-naira="8000" data-fee-usdt="7.2">Makeup Services</option>
+        </select>
+      </label>
+
+      <p id="service-fee" style="font-weight:500; color:var(--hot-pink); margin-top:-8px; margin-bottom:10px;"></p>
+
+      <label>Preferred date
+        <input type="date" id="date" required class="form-field">
+      </label>
+
+      <label>Preferred time
+        <input type="time" id="time" required class="form-field">
+      </label>
+
+      <label>Additional notes
+        <textarea id="notes" class="form-field" rows="4" placeholder="Any special requests (optional)"></textarea>
+      </label>
+
+      <button type="submit" class="btn">Submit & Proceed to Payment</button>
+    </form>
+  </div>
+
+  <div data-include="components/footer.html"></div>
+  <script src="assets/js/include.js"></script>
+  <script>
+    // Disable past date
+    const dateInput = document.getElementById('date');
+    const today = new Date().toISOString().split('T')[0];
+    if (dateInput) dateInput.min = today;
+
+    // Display service fees dynamically (Naira + USDT)
+    const serviceSelect = document.getElementById('service');
+    const feeDisplay = document.getElementById('service-fee');
+
+    serviceSelect.addEventListener('change', function() {
+      const selectedOption = serviceSelect.selectedOptions[0];
+      const feeNaira = selectedOption.getAttribute('data-fee-naira');
+      const feeUsdt = selectedOption.getAttribute('data-fee-usdt');
+      
+      if(feeNaira && feeUsdt){
+        feeDisplay.textContent = `Fee: ₦${Number(feeNaira).toLocaleString()} | USDT ${Number(feeUsdt)}`;
+      } else {
+        feeDisplay.textContent = '';
+      }
+    });
+
+    // Form submit: save booking and redirect to payment page
+    const form = document.getElementById('booking-form');
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const name = document.getElementById('name').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      const service = document.getElementById('service').value;
+      const date = document.getElementById('date').value;
+      const time = document.getElementById('time').value;
+      const notes = document.getElementById('notes').value.trim();
+
+      if (!name || !phone || !service || !date || !time) {
+        alert('Please complete all required fields.');
+        return;
+      }
+
+      const selectedOption = serviceSelect.selectedOptions[0];
+      const feeNaira = selectedOption.getAttribute('data-fee-naira');
+      const feeUsdt = selectedOption.getAttribute('data-fee-usdt');
+
+      // create booking object with dual fees
+      const id = Date.now(); // unique id
+      const booking = {
+        id,
+        name,
+        phone,
+        service,
+        date,
+        time,
+        notes,
+        amountNaira: feeNaira ? Number(feeNaira) : 0,
+        amountUsdt: feeUsdt ? Number(feeUsdt) : 0,
+        paymentMethod: null,
+        paymentStatus: "Unpaid",
+        paymentTimestamp: null
+      };
+
+      const list = JSON.parse(localStorage.getItem('apex_bookings') || '[]');
+      list.push(booking);
+      localStorage.setItem('apex_bookings', JSON.stringify(list));
+
+      // redirect to payment page with booking id
+      window.location.href = `payment.html?bookingId=${id}`;
+    });
+  </script>
+</body>
+</html>
